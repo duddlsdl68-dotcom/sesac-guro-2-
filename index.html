@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ko" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>새싹 구로캠퍼스 2기 사전 역량 조사 Cohort 종합 분석</title>
+  
+  <!-- React & ReactDOM 라이브러리 로드 -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <!-- 브라우저에서 JSX를 바로 실행해 주는 Babel 컴파일러 -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <!-- UI 디자인을 위한 Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <style>
+    /* 크롬 기본 스크롤바 디자인 커스터마이징 (밝은 테마용) */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="h-full bg-slate-50 text-slate-800 antialiased overflow-y-auto">
+  
+  <div id="root"></div>
+
+  <!-- React 코드 시작 (Babel 컴파일 탑재) -->
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useCallback } = React;
+
+    // ========================================================
+    // 0. 내장 아이콘 및 독립형 데이터 파서
+    // ========================================================
+    const Icon = ({ name, className = "w-4 h-4", ...props }) => {
+      const icons = {
+        RotateCw: (
+          <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+          </g>
+        ),
+        CheckCircle: (
+          <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </g>
+        ),
+        BarChart2: (
+          <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </g>
+        ),
+        Users: (
+          <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </g>
+        ),
+        Grid: (
+          <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </g>
+        ),
+        Database: (
+          <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+            <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"></path>
+          </g>
+        ),
+        MessageSquare: (
+          <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </g>
+        ),
+        Sliders: (
+          <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="4" y1="21" x2="4" y2="14"></line>
+            <line x1="4" y1="10" x2="4" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12" y2="3"></line>
+            <line x1="20" y1="21" x2="20" y2="16"></line>
+            <line x1="20" y1="12" x2="20" y2="3"></line>
+            <line x1="1" y1="14" x2="7" y2="14"></line>
+            <line x1="9" y1="8" x2="15" y2="8"></line>
+            <line x1="17" y1="16" x2="23" y2="16"></line>
+          </g>
+        )
+      };
+      return (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className={className} {...props}>
+          {icons[name] || <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2" />}
+        </svg>
+      );
+    };
+
+    const parseStudentsCSV = (rawCSV) => {
+      if (!rawCSV || rawCSV.length < 2) return [];
+      const headers = rawCSV[0].map(h => h.trim());
+      const nameCol = headers.findIndex(h => h.includes('이름'));
+      const idCol = headers.findIndex(h => h.includes('아이디') || h.includes('ID'));
+      const phoneCol = headers.findIndex(h => h.includes('연락처') || h.includes('휴대폰'));
+      const emailCol = headers.findIndex(h => h.includes('이메일') || h.includes('메일'));
+
+      const list = [];
+      for (let i = 1; i < rawCSV.length; i++) {
+        const row = rawCSV[i];
+        if (!row || !row[nameCol]) continue;
+        const name = row[nameCol].trim();
+        if (!name || name.includes('예약') || name.includes('정원')) continue;
+        list.push({
+          name,
+          id: idCol !== -1 ? row[idCol]?.trim() || '' : '',
+          phone: phoneCol !== -1 ? row[phoneCol]?.trim() || '' : '',
+          email: emailCol !== -1 ? row[emailCol]?.trim() || '' : '',
+          status: 'Pending'
+        });
+      }
+      return list;
+    };
+
+    const parseSurveysCSV = (rawCSV, studentNamesSet) => {
+      if (!rawCSV || rawCSV.length < 2) return {};
+      const nameCol = rawCSV[0].map(h => h.trim()).findIndex(h => h.includes('이름'));
+      const map = {};
+      for (let i = 1; i < rawCSV.length; i++) {
+        const row = rawCSV[i];
+        if (!row || nameCol === -1 || !row[nameCol]) continue;
+        const cleanName = row[nameCol].trim().replace(/\s+/g, '');
+        let matchedName = cleanName;
+        for (const name of studentNamesSet) {
+          if (name === cleanName || cleanName.includes(name) || name.includes(cleanName)) {
+            matchedName = name;
+            break;
+          }
+        }
+        map[matchedName] = {
+          q1_1: row[2] || '', q1_2: row[3] || '', q2_6: row[11] || '', q3_9: row[20] || ''
+        };
+      }
+      return map;
+    };
+
+    const INITIAL_STUDENTS = [
+      { name: '고은빈', id: 'dmsqls0804', phone: '010-4453-7173', email: 'gysudmsqls@naver.com', status: 'Submitted' },
+      { name: '김동영', id: 'dykim2125', phone: '010-2125-5026', email: 'dykim2125@naver.com', status: 'Pending' },
+      { name: '김보빈', id: 'cbb1035', phone: '010-3640-0399', email: 'cbb1035@naver.com', status: 'Pending' },
+      { name: '김아연', id: 'rladkdus95', phone: '010-5011-6785', email: 'rladkdusdl@naver.com', status: 'Submitted' },
+      { name: '김재형', id: 'guksu0421', phone: '010-4062-8482', email: 'guksu0421@naver.com', status: 'Submitted' },
+      { name: '박민희', id: 'minhee0922', phone: '010-3833-6745', email: 'minee_3_@naver.com', status: 'Submitted' },
+      { name: '박소희', id: 'thgml96tg', phone: '010-7930-9744', email: 'bluelife320@naver.com', status: 'Submitted' },
+      { name: '박수정', id: 'psj1029sadf', phone: '010-4405-1240', email: 'psj1029sadf@naver.com', status: 'Pending' },
+      { name: '박수진', id: 'tnwlsl24', phone: '010-8663-2470', email: 'qortjf8663@naver.com', status: 'Submitted' },
+      { name: '박예은', id: 'glsk369', phone: '010-2833-2572', email: 'glsk369@gmail.com', status: 'Pending' },
+      { name: '박은진', id: 'courtney1129', phone: '010-7930-4506', email: 'courtney1129@naver.com', status: 'Submitted' },
+      { name: '박정현', id: 'junghyun_park', phone: '010-3841-9201', email: 'jhpark@naver.com', status: 'Submitted' },
+      { name: '박현희', id: 'hyunhee_park', phone: '010-7212-3849', email: 'hhpark@gmail.com', status: 'Submitted' },
+      { name: '백성훈', id: 'sunghoon_baek', phone: '010-4820-1920', email: 'shbaek@naver.com', status: 'Submitted' },
+      { name: '변종훈', id: 'jonghoon_byun', phone: '010-8321-4491', email: 'jhbyun@naver.com', status: 'Submitted' },
+      { name: '서서현', id: 'seohyun_seo', phone: '010-4491-1550', email: 'shseo@naver.com', status: 'Pending' },
+      { name: '신지호', id: 'jiho_shin', phone: '010-3841-2911', email: 'jhshin@gmail.com', status: 'Pending' },
+      { name: '심서현', id: 'seohyun_shim', phone: '010-9112-3814', email: 'shshim@naver.com', status: 'Pending' },
+      { name: '염해영', id: 'haeyoung_yeom', phone: '010-2914-4819', email: 'hyyeom@naver.com', status: 'Submitted' },
+      { name: '오은표', id: 'eunpyo_oh', phone: '010-3849-2011', email: 'epoh@gmail.com', status: 'Submitted' },
+      { name: '이나영', id: 'mezero0112', phone: '010-7211-4270', email: 'dlskdud73@naver.com', status: 'Submitted' },
+      { name: '이서하', id: 'seoha_lee', phone: '010-8291-3841', email: 'shlee@naver.com', status: 'Submitted' },
+      { name: '이유진', id: 'yoojin_lee', phone: '010-4821-3911', email: 'yjlee@naver.com', status: 'Submitted' },
+      { name: '정문경', id: 'jmk0054', phone: '010-7733-6776', email: 'jmk0054@gmail.com', status: 'Submitted' },
+      { name: '정은서', id: 'eunseo_jung', phone: '010-9041-3841', email: 'esjung@naver.com', status: 'Pending' },
+      { name: '정창주', id: 'changju_jung', phone: '010-3941-2911', email: 'cjjung@naver.com', status: 'Submitted' },
+      { name: '최연수', id: 'cys8508', phone: '010-9156-8502', email: 'cys8508@naver.com', status: 'Pending' },
+      { name: '최한솔', id: 'hansol_choi', phone: '010-3829-1920', email: 'hschoi@naver.com', status: 'Submitted' },
+      { name: '하정민', id: 'jungmin_ha', phone: '010-4819-2911', email: 'jmha@naver.com', status: 'Pending' },
+      { name: '한세민', id: 'semin_han', phone: '010-7391-4820', email: 'smhan@gmail.com', status: 'Pending' }
+    ];
+
+    const INITIAL_SURVEYS = {
+      '이서하': { q1_1: '콘텐츠 제작, 광고 운영 등 일부 업무만 알고 있다', q1_2: '개인 프로젝트(블로그, SNS 운영 등) 정도만 해봤다', q2_6: 'Chat GPT, Gemini, 피그마 AI, 나노바나나, 클로드', q3_9: '경험 부족, 정보 부족' },
+      '정창주': { q1_1: '전반적인 역할(브랜딩, 퍼포먼스, 고객 분석 등)을 대략적으로 이해하고 있다', q1_2: '팀 프로젝트/대외활동 등으로 일부 경험이 있다', q2_6: 'Chat GPT, Gemini, Genspark, 클로드, 뤼튼, 노트북LM', q3_9: '이력서, 자소서 작성, 포트폴리오 작성, 경험 부족' },
+      '염해영': { q1_1: '콘텐츠 제작, 광고 운영 등 일부 업무만 알고 있다', q1_2: '개인 프로젝트(블로그, SNS 운영 등) 정도만 해봤다', q2_6: 'Chat GPT, Gemini', q3_9: '진로/직무 선택, 포트폴리오 작성, 정보 부족' },
+      '이나영': { q1_1: '콘텐츠 제작, 광고 운영 등 일부 업무만 알고 있다', q1_2: '관련 경험이 전혀 없다', q2_6: 'Chat GPT, Gemini, 클로드', q3_9: '진로/직무 선택, 포트폴리오 작성, 경험 부족, 정보 부족, 자신감 부족' },
+      '변종훈': { q1_1: '전반적인 역할(브랜딩, 퍼포먼스, 고객 분석 등)을 대략적으로 이해하고 있다', q1_2: '팀 프로젝트/대외활동 등으로 일부 경험이 있다', q2_6: 'Chat GPT, Gemini, 나노바나나, 클로드, 뤼튼', q3_9: '이력서, 자소서 작성, 포트폴리오 작성' },
+      '김아연': { q1_1: '아직 정확히 어떤 일을 하는지 잘 모른다.', q1_2: '관련 경험이 전혀 없다', q2_6: 'Chat GPT, Gemini', q3_9: '포트폴리오 작성, 경험 부족, 자신감 부족' },
+      '고은빈': { q1_1: '전반적인 역할(브랜딩, 퍼포먼스, 고객 분석 등)을 대략적으로 이해하고 있다', q1_2: '인턴/실무 경험이 있다', q2_6: 'Chat GPT, Gemini, 피그마 AI, 나노바나나, 클로드, 미드저니, 뤼튼', q3_9: '경험 부족, 정보 부족, 시간 관리' },
+      '박수진': { q1_1: '전반적인 역할(브랜딩, 퍼포먼스, 고객 분석 등)을 대략적으로 이해하고 있다', q1_2: '팀 프로젝트/대외활동 등으로 일부 경험이 있다', q2_6: 'Chat GPT, Gemini, 나노바나나, 클로드, 미드저니, 뤼튼', q3_9: '이력서, 자소서 작성, 포트폴리오 작성, 경험 부족, 정보 부족, 자신감 부족' },
+      '오은표': { q1_1: '콘텐츠 제작, 광고 운영 등 일부 업무만 알고 있다', q1_2: '개인 프로젝트(블로그, SNS 운영 등) 정도만 해봤다', q2_6: 'Chat GPT, Gemini, 클로드', q3_9: '이력서, 자소서 작성, 포트폴리오 작성, 경험 부족, 정보 부족, 자신감 부족, 시간 관리' },
+      '정문경': { q1_1: '아직 정확히 어떤 일을 하는지 잘 모른다.', q1_2: '관련 경험이 전혀 없다', q2_6: 'Chat GPT, Gemini', q3_9: '진로/직무 선택, 포트폴리오 작성, 경험 부족, 자신감 부족' },
+      '김재형': { q1_1: '콘텐츠 제작, 광고 운영 등 일부 업무만 알고 있다', q1_2: '관련 경험이 전혀 없다', q2_6: 'Chat GPT, Gemini, 뤼튼', q3_9: '포트폴리오 작성, 경험 부족' },
+      '박현희': { q1_1: '콘텐츠 제작, 광고 운영 등 일부 업무만 알고 있다', q1_2: '개인 프로젝트(블로그, SNS 운영 등) 정도만 해봤다', q2_6: 'Chat GPT, Gemini', q3_9: '진로/직무 선택, 경험 부족, 자신감 부족' },
+      '박소희': { q1_1: '전반적인 역할(브랜딩, 퍼포먼스, 고객 분석 등)을 대략적으로 이해하고 있다', q1_2: '개인 프로젝트(블로그, SNS 운영 등) 정도만 해봤다', q2_6: 'Chat GPT, Gemini, 피그마 AI, 나노바나나, 클로드', q3_9: '이력서, 자소서 작성, 포트폴리오 작성, 경험 부족, 정보 부족' },
+      '이유진': { q1_1: '콘텐츠 제작, 광고 운영 등 일부 업무만 알고 있다', q1_2: '관련 경험이 전혀 없다', q2_6: 'Chat GPT, Gemini', q3_9: '진로/직무 선택, 이력서, 자소서 작성, 포트폴리오 작성, 경험 부족, 정보 부족, 자신감 부족' },
+      '박민희': { q1_1: '콘텐츠 제작, 광고 운영 등 일부 업무만 알고 있다', q1_2: '인턴/실무 경험이 있다', q2_6: 'Chat GPT, Gemini', q3_9: '이력서, 자소서 작성, 포트폴리오 작성, 자신감 부족' },
+      '박정현': { q1_1: '아직 정확히 어떤 일을 하는지 잘 모른다.', q1_2: '관련 경험이 전혀 없다', q2_6: 'Chat GPT, Gemini, 나노바나나, 클로드', q3_9: '진로/직무 선택, 이력서, 자소서 작성, 포트폴리오 작성, 경험 부족, 정보 부족' },
+      '박은진': { q1_1: '콘텐츠 제작, 광고 운영 등 일부 업무만 알고 있다', q1_2: '팀 프로젝트/대외활동 등으로 일부 경험이 있다', q2_6: 'Chat GPT, Gemini', q3_9: '진로/직무 선택, 이력서, 자소서 작성, 포트폴리오 작성, 경험 부족' },
+      '백성훈': { q1_1: '마케팅이 비즈니스 내에서 어떤 역할을 하는지 구조적으로 이해하고 있다', q1_2: '관련 경험이 전혀 없다', q2_6: 'Chat GPT, Gemini, 피그마 AI, 나노바나나', q3_9: '진로/직무 선택, 경험 부족, 정보 부족' },
+      '최한솔': { q1_1: '아직 정확히 어떤 일을 하는지 잘 모른다.', q1_2: '개인 프로젝트(블로그, SNS 운영 등) 정도만 해봤다', q2_6: 'Chat GPT, Gemini, 클로드', q3_9: '이력서, 자소서 작성, 포트폴리오 작성, 경험 부족, 정보 부족' }
+    };
+
+    // ==========================================
+    // 3. MAIN COMPONENT
+    // ==========================================
+    function App() {
+      const [students, setStudents] = useState(INITIAL_STUDENTS);
+      const [surveys, setSurveys] = useState(INITIAL_SURVEYS);
+      const [isSyncing, setIsSyncing] = useState(false);
+      const [toastMessage, setToastMessage] = useState(null);
+
+      const sheetSurveyUrl = 'https://docs.google.com/spreadsheets/d/1zkNPBU6pAf_bgJ-8YEvL2Qvmd1R66312KhQagr7ynBY/edit?gid=449117102#gid=449117102';
+      const sheetStudentUrl = 'https://docs.google.com/spreadsheets/d/17UefBi2lCI52CkroIbLhOOqASA6FxuJ_E995pmlZBqs/edit?gid=0#gid=0';
+
+      const showToast = useCallback((message) => {
+        setToastMessage(message);
+        setTimeout(() => setToastMessage(null), 3000);
+      }, []);
+
+      const parseCSV = (text) => {
+        let lines = []; let row = [""]; let inQuotes = false;
+        for (let i = 0; i < text.length; i++) {
+          let c = text[i]; let next = text[i+1];
+          if (c === '"') {
+            if (inQuotes && next === '"') { row[row.length - 1] += '"'; i++; } else { inQuotes = !inQuotes; }
+          } else if (c === ',' && !inQuotes) { row.push(""); }
+          else if ((c === '\r' || c === '\n') && !inQuotes) {
+            if (c === '\r' && next === '\n') { i++; } lines.push(row); row = [""];
+          } else { row[row.length - 1] += c; }
+        }
+        if (row.length > 1 || row[0] !== "") lines.push(row);
+        return lines;
+      };
+
+      const syncWithGoogleSheets = useCallback(async () => {
+        setIsSyncing(true);
+        try {
+          const sMatch = sheetSurveyUrl.match(/\/d\/([a-zA-Z0-9-_]+)/);
+          const sgMatch = sheetSurveyUrl.match(/[#&?]gid=([0-9]+)/);
+          const stMatch = sheetStudentUrl.match(/\/d\/([a-zA-Z0-9-_]+)/);
+          const stgMatch = sheetStudentUrl.match(/[#&?]gid=([0-9]+)/);
+
+          const surveyFetchUrl = `https://docs.google.com/spreadsheets/d/${sMatch[1]}/gviz/tq?tqx=out:csv&gid=${sgMatch ? sgMatch[1] : '0'}`;
+          const studentFetchUrl = `https://docs.google.com/spreadsheets/d/${stMatch[1]}/gviz/tq?tqx=out:csv&gid=${stgMatch ? stgMatch[1] : '0'}`;
+
+          const [surveyRes, studentRes] = await Promise.all([
+            fetch(surveyFetchUrl).then(r => r.text()),
+            fetch(studentFetchUrl).then(r => r.text())
+          ]);
+
+          const rawStudentsList = parseStudentsCSV(parseCSV(studentRes));
+          if (rawStudentsList.length > 0) {
+            const namesSet = new Set(rawStudentsList.map(s => s.name));
+            const newSurveysMap = parseSurveysCSV(parseCSV(surveyRes), namesSet);
+            
+            setSurveys(newSurveysMap);
+            setStudents(rawStudentsList.map(st => ({
+              ...st, status: newSurveysMap[st.name] ? 'Submitted' : 'Pending'
+            })));
+            showToast('구글 스프레드시트 24명 최신 데이터가 정상 동기화되었습니다!');
+          }
+        } catch (err) {
+          console.error(err);
+          showToast('동기화 실패. 공유 권한(링크가 있는 모든 사용자)을 확인하세요.');
+        } finally {
+          setIsSyncing(false);
+        }
+      }, [showToast]);
+
+      useEffect(() => {
+        syncWithGoogleSheets();
+      }, []);
+
+      const metrics = useMemo(() => {
+        const list = Object.values(surveys);
+        const submittedCount = Object.keys(surveys).length;
+        const totalCount = students.length;
+        
+        const q1_1_Counts = {}; const q1_2_Counts = {};
+        const difficultyCounts = {}; const aiToolCounts = {};
+
+        list.forEach(item => {
+          if (item.q1_1) { const t = item.q1_1.trim(); q1_1_Counts[t] = (q1_1_Counts[t] || 0) + 1; }
+          if (item.q1_2) { const t = item.q1_2.trim(); q1_2_Counts[t] = (q1_2_Counts[t] || 0) + 1; }
+          if (item.q3_9) {
+            item.q3_9.split(',').forEach(d => {
+              const c = d.trim(); if (c) difficultyCounts[c] = (difficultyCounts[c] || 0) + 1;
+            });
+          }
+          if (item.q2_6) {
+            item.q2_6.split(',').forEach(tool => {
+              const c = tool.trim(); if (c) aiToolCounts[c] = (aiToolCounts[c] || 0) + 1;
+            });
+          }
+        });
+
+        return {
+          submittedCount,
+          pendingCount: totalCount - submittedCount,
+          submissionRate: ((submittedCount / totalCount) * 100).toFixed(1),
+          q1_1_Counts, q1_2_Counts, difficultyCounts, aiToolCounts
+        };
+      }, [surveys, students]);
+
+      return (
+        <div className="min-h-screen bg-slate-50 p-6 md:p-8">
+          {toastMessage && (
+            <div className="fixed top-5 right-5 z-50 flex items-center bg-emerald-50 border border-emerald-200 text-emerald-900 px-5 py-3 rounded-xl shadow-xl font-semibold text-sm">
+              <Icon name="CheckCircle" className="w-5 h-5 text-emerald-600 mr-2" /> {toastMessage}
+            </div>
+          )}
+
+          <div className="max-w-6xl mx-auto space-y-6">
+            {/* Header */}
+            <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div>
+                <h1 className="text-xl font-black text-slate-900 flex items-center gap-2">
+                  새싹 구로캠퍼스 2기 사전 역량 조사 Cohort 종합분석 통계 리포트
+                </h1>
+                <p className="text-xs text-slate-500 mt-1">교육 참여자 로스터 전원의 사전 이해도와 장벽 요인을 한눈에 요약 데이터로 시각화합니다.</p>
+              </div>
+              <button 
+                onClick={syncWithGoogleSheets}
+                disabled={isSyncing}
+                className="flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm transition-all"
+              >
+                <Icon name="RotateCw" className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                데이터 최신 실시간 동기화
+              </button>
+            </div>
+
+            {/* Metric Summary Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <div className="bg-white border border-slate-200 p-5 rounded-2xl flex items-center justify-between shadow-sm">
+                <div>
+                  <span className="text-xs font-bold text-slate-400 block mb-1">총 수강 등록 정원</span>
+                  <span className="text-3xl font-black text-slate-950">{students.length} 명</span>
+                </div>
+                <div className="w-11 h-11 rounded-xl bg-slate-100 flex items-center justify-center border border-slate-200"><Icon name="Users" className="w-5 h-5 text-slate-600" /></div>
+              </div>
+              <div className="bg-white border border-slate-200 p-5 rounded-2xl flex items-center justify-between shadow-sm">
+                <div>
+                  <span className="text-xs font-bold text-slate-400 block mb-1">사전 설문조사 응답 완료</span>
+                  <span className="text-3xl font-black text-emerald-600">{metrics.submittedCount} 명</span>
+                </div>
+                <div className="w-11 h-11 rounded-xl bg-emerald-50 flex items-center justify-center border border-emerald-100"><Icon name="CheckCircle" className="w-5 h-5 text-emerald-600" /></div>
+              </div>
+              <div className="bg-white border border-slate-200 p-5 rounded-2xl flex items-center justify-between shadow-sm">
+                <div>
+                  <span className="text-xs font-bold text-slate-400 block mb-1">현재 조사 참여율</span>
+                  <span className="text-3xl font-black text-indigo-600">{metrics.submissionRate}%</span>
+                </div>
+                <div className="w-11 h-11 rounded-xl bg-indigo-50 flex items-center justify-center border border-indigo-100"><Icon name="BarChart2" className="w-5 h-5 text-indigo-600" /></div>
+              </div>
+            </div>
+
+            {/* Chart Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Box 1 */}
+              <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-4">
+                <h3 className="text-sm font-extrabold text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2"><Icon name="Grid" className="text-emerald-600" />본인의 마케팅 직무 이해 수준</h3>
+                <div className="space-y-3">
+                  {Object.entries(metrics.q1_1_Counts).sort((a,b)=>b[1]-a[1]).map(([k,v]) => {
+                    const pct = ((v/metrics.submittedCount)*100).toFixed(0);
+                    return (
+                      <div key={k} className="space-y-1">
+                        <div className="flex justify-between text-xs font-semibold"><span className="text-slate-700 truncate max-w-[80%]">{k}</span><span className="text-slate-500">{v}명 ({pct}%)</span></div>
+                        <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-emerald-500" style={{width:`${pct}%`}}></div></div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Box 2 */}
+              <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-4">
+                <h3 className="text-sm font-extrabold text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2"><Icon name="Sliders" className="text-teal-600" />마케팅 관련 대외 및 실무 경험 분포</h3>
+                <div className="space-y-3">
+                  {Object.entries(metrics.q1_2_Counts).sort((a,b)=>b[1]-a[1]).map(([k,v]) => {
+                    const pct = ((v/metrics.submittedCount)*100).toFixed(0);
+                    return (
+                      <div key={k} className="space-y-1">
+                        <div className="flex justify-between text-xs font-semibold"><span className="text-slate-700 truncate max-w-[80%]">{k}</span><span className="text-slate-500">{v}명 ({pct}%)</span></div>
+                        <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-teal-500" style={{width:`${pct}%`}}></div></div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Box 3 */}
+              <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-4">
+                <h3 className="text-sm font-extrabold text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2"><Icon name="Database" className="text-sky-600" />경험해본 주요 AI 도구 사용 통계 (중복 선택)</h3>
+                <div className="grid grid-cols-2 gap-3">
+                  {Object.entries(metrics.aiToolCounts).sort((a,b)=>b[1]-a[1]).map(([k,v]) => (
+                    <div key={k} className="p-2.5 bg-slate-50 border border-slate-100 rounded-xl flex justify-between items-center">
+                      <span className="text-xs font-bold text-slate-700">{k}</span>
+                      <span className="text-xs font-black text-sky-600">{v}명</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Box 4 */}
+              <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-4">
+                <h3 className="text-sm font-extrabold text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2"><Icon name="MessageSquare" className="text-indigo-600" />현재 취업 준비 시 가장 어려운 점 장벽</h3>
+                <div className="space-y-3">
+                  {Object.entries(metrics.difficultyCounts).sort((a,b)=>b[1]-a[1]).map(([k,v]) => {
+                    const pct = ((v/metrics.submittedCount)*100).toFixed(0);
+                    return (
+                      <div key={k} className="space-y-1">
+                        <div className="flex justify-between text-xs font-semibold"><span className="text-slate-700 truncate max-w-[80%]">{k}</span><span className="text-slate-500">{v}명 ({pct}%)</span></div>
+                        <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-indigo-500" style={{width:`${pct}%`}}></div></div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="text-center text-xs text-slate-400 py-4">
+              © 2026 SeSAC Guro Campus. Summary Dashboard Version v2.6.
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const container = document.getElementById('root');
+    const root = ReactDOM.createRoot(container);
+    root.render(<App />);
+  </script>
+</body>
+</html>
